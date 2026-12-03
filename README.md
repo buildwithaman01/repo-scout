@@ -1,57 +1,186 @@
-# repo-scout
+<div align="center">
 
-**Zero-dependency Python-stdlib AST/BM25 codebase locator, bounded definition viewer, and git-diff auto-test verifier for compact coding agents (`4B`–`31B` on Ollama, vLLM, Google ADK, and MCP).**
+# 🧭 repo-scout
 
-- **Zero external runtime dependencies** (Python `>= 3.10` standard library only — no tree-sitter binaries, vector DBs, or daemon servers)
-- **Multi-language symbol indexing:** Python (`ast`) + TypeScript / JSX / JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`)
-- **Diff-aware verification (`check`):** compiles edited files (`py_compile` / `node --check`), warns immediately on protected test/config modifications (`WARNING PROTECT VIOLATION`), and auto-discovers targeted test suites from `git diff` signatures when `--tests` is omitted
-- **Runs everywhere:** CLI (`repo-scout`), Python library, **stdio MCP server** (`repo-scout-mcp`), Google ADK `SKILL.md` drop-in, and pure-stdlib **Ollama** local agent loop (`examples/ollama_scout_agent.py`)
+**Zero-dependency AST/BM25 codebase locator, bounded definition viewer, and git-diff auto-test verifier for compact coding agents (`4B`–`31B`).**
 
----
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Stdlib)-2ea44f?style=for-the-badge)](pyproject.toml)
+[![Languages](https://img.shields.io/badge/Languages-Python_%7C_TS_%2F_JS-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](repo_scout/parsers.py)
+[![Protocols](https://img.shields.io/badge/Interfaces-CLI_%E2%80%A2_MCP_%E2%80%A2_ADK-7c3aed?style=for-the-badge)](repo_scout/mcp_server.py)
+[![Benchmarks](https://img.shields.io/badge/Evaluated-522_GPU_Runs-ea580c?style=for-the-badge)](BENCHMARKS.md)
+[![License](https://img.shields.io/badge/License-Apache_2.0-1e293b?style=for-the-badge)](LICENSE)
 
-## Why `repo-scout` Exists (Empirical Proof)
+[📊 Benchmarks & Raw CSVs](BENCHMARKS.md) • [🚀 Quickstart](#-getting-started) • [🔌 MCP & Ollama](#-getting-started) • [🙏 Upstream Credits](CREDITS.md)
 
-Compact local coding models (`4B`–`31B`) rarely fail from lack of Python knowledge — they burn their tool budget searching big repos with blind `grep`s, copy formatted line-number prefixes into edits, accidentally touch protected test files, or forget to run targeted tests before submitting.
-
-Across **522 controlled GPU rollouts (`L4` / `L4 x4`)** in the Gemma 4 Developer Agent benchmark (see [`BENCHMARKS.md`](BENCHMARKS.md) and [`benchmarks/raw/`](benchmarks/raw/)):
-
-- **Zero fine-tuning / zero LoRA (`4B` `E4B`):** Paired with a lean 5-tool loop, `repo-scout` doubled our Kaggle Public LB score (`0.05` -> `0.10`, `0.06 -> 0.08` Private; submission `59221381`), reaching the **`0.10` Public score tier** (behind only `2` teams at `0.12`, Ranks `#3–49` tied across `1,765` small-model teams) while several published SFT/LoRA distillation runs scored worse than base weights.
-- **Scales cleanly to `31B`:** Lifted `GPU L4 x4` paired solve rate from `5/12` (`41.7%`) to **`7/12` (`58.3%`)** while cutting average tool calls (`21.4` -> `17.7`), and improved our hidden Kaggle `31B` run (`59269085`) from `0.12 -> 0.15` Public and **`0.10 -> 0.13` Private** (`59065300` -> `59269085`).
-- **Exposes critical compact-agent failure modes:** Stricter workflow guardrails (`v3`) halved `4B` solve rate (`38.9% -> 16.7%` and `22.2% -> 11.1%` holdout), greedy `temp=0.0` pooled worse (`14.4%` vs `19.4%`), and `temp=1.0, top_k=64` collapsed `4B` to `8.3%`.
-
-Full tables, submission audit, and reproducible summary script are in [`BENCHMARKS.md`](BENCHMARKS.md) and [`CREDITS.md`](CREDITS.md).
+</div>
 
 ---
 
-## Quickstart
+## 📌 Executive Summary
 
-### 1. CLI (Zero Install or Editable Install)
+Compact local coding models (`4B`–`31B`) rarely fail from syntax blindness — they burn turn budgets running noisy text greps across unfamiliar repositories, corrupt patches by copying line-number prefixes, accidentally modify protected test suites, or skip verification before finishing.
+
+Most existing code-navigation servers drag in `tree-sitter` native bindings, vector databases, embedding daemons, or Node runtimes that break inside air-gapped sandboxes and slow down local setups.
+
+**`repo-scout`** solves all four failure modes in **pure Python standard library (`0` third-party dependencies)**:
+1. **Locate (`locate`)**: Ranks exact functions, classes, and methods via BM25 + camelCase/snake_case sub-tokens + quoted error-phrase boosts across Python and TypeScript/JavaScript.
+2. **Inspect (`show`)**: Extracts bounded 1-based line windows for exact symbols (`Class.method`), enforcing repo-root safety and warning against line-prefix copy errors.
+3. **Discover Tests (`tests`)**: Finds matching test files and case names (`pytest`/`unittest` in Python, `test()`/`it()`/`describe()` in JS/TS).
+4. **Verify (`check`)**: Runs syntax checks (`py_compile` / optional `node --check`), emits `WARNING PROTECT VIOLATION` on modified tests or stray files, and auto-discovers targeted test suites straight from `git diff -U0 HEAD` signatures (`discover_tests()`).
+
+---
+
+## 🏗️ Architecture & Pipeline
+
+```text
+                       ┌─────────────────────────────────────────────┐
+                       │           Agent & Developer Surfaces        │
+                       │  CLI (--json) • stdio MCP • ADK • Ollama    │
+                       └──────────────────────┬──────────────────────┘
+                                              │
+        ┌─────────────────────────┬───────────┴───────────┬─────────────────────────┐
+        ▼                         ▼                       ▼                         ▼
+┌───────────────┐       ┌─────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+│ locate.py     │       │ show.py         │     │ tests_finder.py  │     │ check.py         │
+│ BM25 + Exact  │       │ Bounded 1-based │     │ Python + JS/TS   │     │ py_compile +     │
+│ Symbol Ranker │       │ Symbol Viewer   │     │ Case Discovery   │     │ discover_tests() │
+└───────┬───────┘       └────────┬────────┘     └─────────┬────────┘     └─────────┬────────┘
+        │                        │                        │                        │
+        └────────────────────────┴───────────┬────────────┴────────────────────────┘
+                                             │
+                        ┌────────────────────┴────────────────────┐
+                        ▼                                         ▼
+              ┌───────────────────┐                     ┌───────────────────┐
+              │ parsers.py        │                     │ core.py           │
+              │ Python `ast`      │                     │ Path-Escape Guard │
+              │ TS/JSX/JS Braces  │                     │ Subtoken & Git IO │
+              └───────────────────┘                     └───────────────────┘
+```
+
+### ⚙️ Engineering Highlights
+
+- **Multi-Language Without Binaries (`repo_scout/parsers.py`):** Uses Python's native `ast` for `.py` (including `@decorator` line bounds) and a clean quote/comment-aware brace scanner for `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, and `.cjs` (`class`, `interface`, `type`, `function`, `export const ... =>`, and class methods).
+- **Zero-Config Diff Test Discovery (`discover_tests`):** When an agent calls `check` without knowing exact test paths, `repo-scout` parses modified symbol headers from `git diff -U0 HEAD` plus source filename stems to automatically rank and run the highest-signal test file.
+- **Guardrail Enforcement Without Prompt Bloat:** Flags protected modifications (`tests/`, `conftest.py`, `pyproject.toml`, `*.test.*`, `*.spec.*`, untracked scratch files) immediately so compact agents revert noise before patch submission.
+- **Universal Drop-In (`0` Dependencies):** Works identically via unified CLI, `--json` pipe, `stdio` JSON-RPC 2.0 MCP server (`repo-scout-mcp`), Google ADK `SkillToolset` wrappers (`skills/repo-scout/`), or a local Ollama tool-calling loop (`examples/ollama_scout_agent.py`).
+
+---
+
+## 📊 Empirical Results (`4B` & `31B`, Zero Fine-Tuning / Zero LoRA)
+
+All metrics below are directly reproducible from the [`11` raw CSVs](benchmarks/raw/) (**`522` controlled GPU task runs** on competition Docker `L4` / `L4 x4` sandboxes) via `python benchmarks/summarize.py`.
+
+### 1. Cross-Scale Impact (`repo-scout` Unlocked Higher Solve Rates on Both Weights)
+
+| Track / Model | Baseline | With `repo-scout` | Measured Gain | Weight Training |
+|---|---|---|---|---|
+| **Gemma 4 E4B (`4B`) — Kaggle Eval** | `0.05` Public / `0.06` Private (`59168404`) | **`0.10` Public / `0.08` Private (`59221381`)** | **2× Public LB score** (`0.10` Public tier across `1,765` teams¹) | None (`0` LoRA) |
+| **Gemma 4 `31B` — Local `L4 x4` Paired** | `5/12` (`41.7%`, `21.4` avg calls) | **`7/12` (`58.3%`, `17.7` avg calls)** | **+16.6 pp solve rate**, `-17.3%` fewer tool calls | None (`0` LoRA) |
+| **Gemma 4 `31B` — Kaggle Eval** | `0.12` Public / `0.10` Private (`59065300`) | **`0.15` Public / `0.13` Private (`59269085`²)** | **+0.03 Public / +0.03 Private** on hidden grading | None (`0` LoRA) |
+
+<details>
+<summary>Notes on Official Competition Context (Full Honesty & Tier Breakdown)</summary>
+
+1. ¹ In `ryanholbrook/gemma-4-developer-agent-small-model-leaderboard` (`Last Updated: 2026-12-01 23:54 UTC`, `1,765` teams), Public score tiers were `0.12` (`2` teams, Ranks `#1–2`), **`0.10` (`47` teams tied, Ranks `#3–49`)**, and `0.08` (`241` teams). Multiple teams documented that LoRA/SFT/DPO distillation from `31B -> 4B` degraded `E4B` below base weights; pure inference-time tooling (`E4B-scout-v2`) reached the `0.10` Public tier with zero training.
+2. ² Submission `59269085` (`31B-scout`) finished scoring after the team-selection lock (`#5530 / 7,238` final overall Private rank used pre-lock selections `59221381` and `59065300`). All details are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+</details>
+
+### 2. Three Counter-Intuitive Failure Modes Uncovered in `4B` Ablations
+
+| Experiment | Controlled Comparison | Result | Key Takeaway |
+|---|---|---|---|
+| **Guardrail Bloat (`v3` vs `v2`)** | Strict enforcement + keyhole warnings vs lean `v2` | `7/18 -> 3/18` (`dev`), `4/18 -> 2/18` (`holdout`) | Heavy workflow guardrails cut `4B` accuracy **in half** (`13.9%` vs `30.6%` on same slices). |
+| **Greedy Decoding (`temp=0.0` vs `0.2`)** | `e4b_scout_t0` across `3` runs (`90` rollouts) | `10/36` -> `2/36` -> `1/18` (**`14.4%` pooled**) | Small-slice greedy spikes are misleading (`v2` pooled `19.4%` across `180` rollouts). |
+| **Sampling Mismatch & Tool Trim** | `temp=1.0, top_k=64` (`card`) vs lean `nowrite` (`temp=0.2`) | **`8.3%`** (`3/36`, `card`) vs **`22.2%`** (`8/36`, `nowrite`) | `31B` model-card high-temp defaults break `4B` editing; dropping unused `write_file` helps. |
+
+Full per-run tables (`01` through `11`) and methodology live in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+---
+
+## 💻 Integration Interfaces
+
+| Surface | Entrypoint | Dependency Footprint | Best For |
+|---|---|---|---|
+| **Unified CLI** | `repo-scout` / `python -m repo_scout` | Pure Python `>= 3.10` stdlib | Terminal usage, scripts, `--json` pipelines |
+| **Python API** | `from repo_scout import locate_chunks, show_definition, find_tests, run_check` | Zero external packages | Custom eval harnesses & agent loops |
+| **Stdio MCP Server** | `repo-scout-mcp` / `python -m repo_scout.mcp_server` | Pure stdlib JSON-RPC `2.0` | Antigravity, Claude Code, Cursor, Gemini CLI |
+| **Google ADK Skill** | `skills/repo-scout/SKILL.md` + `scripts/*.py` | Zero external packages | Drop-in `run_skill_script` ADK workflows |
+| **Local Ollama Runner** | `examples/ollama_scout_agent.py` | Pure stdlib `urllib.request` | Running `qwen2.5-coder`, `gemma4`, or `llama3.1` locally |
+
+---
+
+## 📂 Project Structure
+
+```text
+repo-scout/
+├── repo_scout/
+│   ├── __init__.py          # Public library API & version export
+│   ├── __main__.py          # `python -m repo_scout` runner
+│   ├── core.py              # Workspace resolution, path-escape guards, sub-tokenization
+│   ├── parsers.py           # Python AST + TS/JSX/JS symbol chunk extractors
+│   ├── locate.py            # BM25 + exact identifier + quoted-phrase ranker
+│   ├── show.py              # Budget-capped 1-based definition printer
+│   ├── tests_finder.py      # Python & JS/TS test file + case discovery
+│   ├── check.py             # Syntax validation, protected-path warnings & discover_tests()
+│   ├── cli.py               # Unified subcommand dispatcher (`locate|show|tests|check`)
+│   └── mcp_server.py        # Pure-stdlib JSON-RPC 2.0 stdio MCP server
+├── skills/repo-scout/       # Google ADK `SkillToolset` drop-in wrappers
+│   ├── SKILL.md
+│   └── scripts/             # `locate.py`, `show.py`, `tests.py`, `check.py`
+├── examples/
+│   └── ollama_scout_agent.py # Zero-dependency local Ollama tool-calling scout
+├── benchmarks/
+│   ├── raw/                 # 11 paired GPU evaluation CSV logs (522 task runs)
+│   └── summarize.py         # Deterministic aggregator for per-run & pooled metrics
+├── tests/                   # Stdlib unittest suite (pytest-discoverable)
+│   ├── __init__.py
+│   ├── test_repo_scout.py   # Multi-language locate/show/tests & security path checks
+│   └── test_check_and_mcp.py # Git diff discovery, guardrails, CLI, ADK wrappers & MCP RPC
+├── BENCHMARKS.md            # Complete Kaggle + local GPU benchmark report
+├── CREDITS.md               # Upstream Google ADK & Kaggle community provenance
+├── LICENSE                  # Apache License 2.0
+└── pyproject.toml           # PEP 621 package metadata & console entrypoints
+```
+
+---
+
+## 📈 Quality & Verification Scorecard
+
+| Check | Scope | Result | Notes |
+|---|---|---|---|
+| **Automated Test Suite** | Core, TS/JS, Git Diff, CLI, ADK, MCP | `13/13` passing | `python -m unittest discover -v -s tests` (`0` test deps) |
+| **Runtime Dependencies** | Production & CLI | `0` third-party packages | Pure Python `>= 3.10` standard library |
+| **Path Security** | Repo file inspector (`show` / `check`) | Traversal blocked | Rejects `..` / absolute paths escaping repository root |
+| **Protected Edit Guard** | Pre-submit `check` workflow | Active | Flags `tests/`, `test_*.py`, `*.test.*`, configs, scratch files |
+| **Benchmark Audit** | All `11` paired GPU CSVs | `522` rollouts verified | Reproducible via `python benchmarks/summarize.py` |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- **Python**: `3.10` or higher (`git` recommended for `discover_tests()` and status checks; `node` optional for JS syntax verification)
+
+### 1. Run Directly or Install Locally
 
 ```bash
-# Run straight from repo root with zero pip installs:
+git clone https://github.com/buildwithaman01/repo-scout.git
+cd repo-scout
+
+# Run straight from source with zero installation:
 python -m repo_scout locate --query "calculateGstTotal negative amount"
 python -m repo_scout show --name "TaxEngine.calculate_gst_total"
 python -m repo_scout tests --name "calculate_gst_total"
 python -m repo_scout check
 
-# Or install locally:
+# Or install editable console commands (`repo-scout` and `repo-scout-mcp`):
 pip install -e .
 repo-scout locate --query "fetchPatientReport" --json
 ```
 
-### 2. Local Ollama Agent (`http://localhost:11434`, Zero External Deps)
-
-```bash
-# Dry-run BM25+AST localization without calling Ollama:
-python examples/ollama_scout_agent.py --dry-run "discover_tests WARNING PROTECT"
-
-# Run tool-calling loop with local Ollama (e.g. qwen2.5-coder or gemma4):
-python examples/ollama_scout_agent.py --model qwen2.5-coder:latest "Where are protected test edits flagged?"
-```
-
-### 3. Stdio MCP Server (Claude Code / Cursor / Antigravity / Custom Hosts)
-
-Point any MCP host at:
+### 2. Wire Into Any MCP Host (`Claude Code`, `Cursor`, `Antigravity`)
 
 ```json
 {
@@ -64,40 +193,17 @@ Point any MCP host at:
 }
 ```
 
-Exposes `locate`, `show`, `tests`, and `check` over standard line-delimited JSON-RPC 2.0 `stdio`.
+### 3. Run With Local Ollama (`http://localhost:11434`)
 
-### 4. Google ADK `SkillToolset` Drop-In
+```bash
+# Offline BM25+AST localization smoke test (no running Ollama needed):
+python examples/ollama_scout_agent.py --dry-run "discover_tests WARNING PROTECT"
 
-The `skills/repo-scout/` directory follows the ADK skill convention (`SKILL.md` + `scripts/{locate,show,tests,check}.py`), delegating cleanly to `repo_scout` with zero duplicated parser/ranking code.
-
----
-
-## Repository Layout
-
-```text
-repo-scout/
-├── repo_scout/
-│   ├── core.py          # Workspace root, path traversal guard, identifiers, file walker
-│   ├── parsers.py       # Python AST + TypeScript/JS symbol chunkers
-│   ├── locate.py        # BM25 + exact identifier + quoted-phrase ranker
-│   ├── show.py          # Budget-capped 1-based definition viewer
-│   ├── tests_finder.py  # Python & JS/TS test file + case discovery
-│   ├── check.py         # Syntax check, protected-file guard, diff-based auto-tests
-│   ├── cli.py           # Unified `repo-scout` CLI (--json supported)
-│   └── mcp_server.py    # Pure-stdlib JSON-RPC stdio MCP server
-├── skills/repo-scout/   # Google ADK Skill wrapper (SKILL.md + scripts/)
-├── examples/            # Runnable zero-dep Ollama tool-calling scout script
-├── benchmarks/
-│   ├── raw/             # 11 raw paired CSV logs (522 GPU rollouts)
-│   └── summarize.py     # Prints exact per-run & pooled metrics from raw CSVs
-├── tests/               # Stdlib unittest suite (also pytest-compatible)
-├── BENCHMARKS.md        # Verified competition & local GPU ablation write-up
-└── CREDITS.md           # Full competition & community provenance
+# Live local tool-calling scout (works with qwen2.5-coder, gemma4, llama3.1, etc.):
+python examples/ollama_scout_agent.py --model qwen2.5-coder:latest "Where are protected test edits flagged?"
 ```
 
----
-
-## Running Tests & Reproducing Benchmark Totals
+### 4. Verify Tests & Reproduce Benchmark Tables
 
 ```bash
 python -m unittest discover -v -s tests
@@ -106,6 +212,13 @@ python benchmarks/summarize.py
 
 ---
 
-## License & Author
+## 👨‍💻 Engineering Credits & Provenance
 
-Licensed under the [Apache License 2.0](LICENSE). Refactored and maintained by **Aman Kumar Singh** ([buildwithaman01](https://github.com/buildwithaman01)), with full attribution to upstream Google ADK / Kaggle community baselines in [`CREDITS.md`](CREDITS.md).
+Maintained and open-sourced by **Aman Kumar Singh** ([`@buildwithaman01`](https://github.com/buildwithaman01) • **BuildWithAman**), refined during a 6-day sprint alongside **Monalisa Nayak** in Google's Gemma 4 Developer Agent competition.
+
+- **Upstream Community Attribution:** [`CREDITS.md`](CREDITS.md) documents upstream Google DeepMind ADK harnesses, `ryanholbrook` starter/small-model leaderboards, `purnimapathak15`'s 72-task scorable benchmark, and public community `repo-scout` / `blackcat` roots alongside our own extensions.
+- **License:** [Apache License 2.0](LICENSE)
+
+<div align="center">
+  <sub>Built for compact, offline, and local-first coding agents by <a href="https://github.com/buildwithaman01"><b>Aman Kumar Singh</b></a> • Verified on 522 paired GPU runs.</sub>
+</div>
