@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-scout"
+version = "0.1.0"
+description = "Zero-dependency Python-stdlib AST/BM25 codebase locator, bounded viewer, and diff-aware verifier for compact local coding agents (4B-31B)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Aman Kumar Singh", email = "amansingh.dev.ai.ml@gmail.com" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["coding-agent", "bm25", "ast", "ollama", "vllm", "google-adk", "mcp", "gemma"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.scripts]
+repo-scout = "repo_scout.cli:main"
+repo-scout-mcp = "repo_scout.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["repo_scout*"]
