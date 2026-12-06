@@ -10,24 +10,29 @@ Every comparison below ran **side-by-side inside the same competition Docker san
 
 ---
 
-## 1. Official Kaggle Submissions (Actual Outcome & Honest Framing)
+## 1. Official Kaggle Standings & Final Private Results
 
-| Ref | Label | Model | Weight Training | Public Score | Private Score | Status (`2026-12-04 03:07 IST`) |
+| Ref | Label | Model | Weight Training | Public Score | Private Score | Status (`2026-12-06`) |
 |---|---|---|---|---|---|---|
 | `58994788` | `E4B v1` | `gemma-4-e4b-it-qat-w4a16-ct` | None | `0.00` | `0.00` | Complete |
 | `59168404` | `E4B v2` baseline (9 tools, `think=0`) | `gemma-4-e4b-it-qat-w4a16-ct` | None | `0.05` | `0.06` | Complete |
-| `59221381` | **`E4B-scout-v2`** (`5` tools + `repo-scout`, `think=2048`) | `gemma-4-e4b-it-qat-w4a16-ct` | **None (0 LoRA)** | **`0.10`** | **`0.08`** | Complete (Final Pick #1) |
-| `59065300` | `31B` initial baseline | `gemma-4-31b-it-qat-w4a16-ct` | None | `0.12` | `0.10` | Complete (Final Pick #2) |
+| `59221381` | **`E4B-scout-v2`** (`5` tools + `repo-scout`, `think=2048`) | `gemma-4-e4b-it-qat-w4a16-ct` | **None (0 LoRA)** | **`0.10`** | **`0.0862` (`0.08`)** | **Complete (Final Pick #1 → Small-LB `#15 / 863`)** |
+| `59065300` | `31B` initial baseline | `gemma-4-31b-it-qat-w4a16-ct` | None | `0.12` | `0.10` | Complete (Final Pick #2 → Overall `#5,441 / 7,142`) |
 | `59269085` | **`31B-scout`** (`6` tools + `repo-scout`, `think=4096`) | `gemma-4-31b-it-qat-w4a16-ct` | **None (0 LoRA)** | **`0.15`** | **`0.13`** | Complete (scored post-selection; `submitted 2026-12-02 19:51 UTC`) |
 
-### Small-Model Public Snapshot Context (`1,765` Teams)
-From `ryanholbrook/gemma-4-developer-agent-small-model-leaderboard` (`Last Updated: 2026-12-01 23:54 UTC`, PublicScore snapshot):
-- `0.12`: **2 teams** (Ranks `1–2`)
-- `0.10`: **47 teams tied** (Ranks `3–49`)
-- `0.08`: **241 teams** (Ranks `50–290`)
-- `0.05`: **494 teams** (our earlier `59168404` sat at `Rank 1261`)
+### Final Private Small Model Leaderboard (`863` Eligible Teams, `Top 1.74%`)
+From `ryanholbrook/gemma-4-developer-agent-small-model-leaderboard` (`Last Updated: 2026-12-04 21:20 UTC`, filtered from `1,765` Public entries to `863` eligible selected Small Model teams):
 
-**Bottom line without hype:** `E4B-scout-v2` (`59221381`) doubled our E4B Public score (`0.05 -> 0.10`) without fine-tuning or LoRA, reaching the **`0.10` Public score tier** (behind only 2 teams at `0.12`, Ranks `#3–49` tied across `1,765` teams), and landed at `0.08` on Private. Meanwhile `31B-scout` (`59269085`) improved our hidden Kaggle `31B` score from `0.12 -> 0.15` Public and **`0.10 -> 0.13` Private** (completing after the selection lock kept official team rank `#5530 / 7238` on earlier picks).
+| Private Score (`58` Tasks) | Eligible Teams | Rank Span | Note |
+|---|---|---|---|
+| **`0.0862` (`5/58`)** | **`16` teams** | **`#1 – #16`** | **Highest Private score achieved (`Aman Kumar Singh` at `#15`, zero LoRA)** |
+| `0.06896` (`4/58`) | `85` teams | `#17 – #101` | Includes Public `#1` `amunozo` (`#36`) |
+| `0.05172` (`3/58`) | `270` teams | `#102 – #371` | Includes Public `#2` `Deomai` (`#196`) & `#3` `Amanie El-Hajj` (`#109`) |
+| `0.03448` (`2/58`) | `331` teams | `#372 – #702` | Includes Public `#4` `Smart Manoj` (`#382`) |
+| `0.01724` (`1/58`) | `116` teams | `#703 – #818` | — |
+| `0.0000` (`0/58`) | `45` teams | `#819 – #863` | — |
+
+**Public-to-Private Generalization Validation:** Notice that all top-4 entries from the Dec 1 Public snapshot fell on the unseen Private tasks (`amunozo` `0.12 -> 0.06896`, `Deomai` `0.12 -> 0.05172`, `Amanie El-Hajj` `0.10 -> 0.05172`, `Smart Manoj` `0.10 -> 0.03448`). By explicitly testing against overfitting in local ablations (rejecting the greedy `temp=0.0` mirage and bloated `v3` guardrails), **`E4B-scout-v2` (`59221381`) held `0.0862` Private — finishing `#15 / 863` (Top `1.74%`) and tied for #1 highest Private score on the entire Small Model track** (ranked `#15` by earliest-submission timestamp tie-break behind `Jabrail` at `#1` and `We can't post train` at `#2`). Meanwhile `31B-scout` (`59269085`) improved our hidden Kaggle `31B` score from `0.12 -> 0.15` Public and **`0.10 -> 0.13` Private** (completing after selection lock left official all-track rank at `#5,441 / 7,142`).
 
 ---
 
@@ -69,8 +74,8 @@ From `ryanholbrook/gemma-4-developer-agent-small-model-leaderboard` (`Last Updat
 
 ## 3. Four Practical Lessons From Controlled Negative & Positive Data
 
-1. **Tooling transfers across scales even when prompts and sampling don't (`+16.6pp` local & `0.10 -> 0.13` Private on `31B`, `2x` Public jump on `4B`):**
-   Giving compact models deterministic AST/BM25 chunk ranking plus automatic diff-based `discover_tests()` cut `31B` mean tool calls (`21.4 -> 17.7`) while raising `31B` local resolution from `5/12` (`41.7%`) to **`7/12` (`58.3%`)** and hidden Kaggle scores on **both** `E4B` (`0.05 -> 0.10` Public / `0.06 -> 0.08` Private) and `31B` (`0.12 -> 0.15` Public / `0.10 -> 0.13` Private) without touching weights.
+1. **Tooling transfers across scales even when prompts and sampling don't (`+16.6pp` local & `0.10 -> 0.13` Private on `31B`, `#15 / 863` Private Small Model finish at `0.0862` on `4B`):**
+   Giving compact models deterministic AST/BM25 chunk ranking plus automatic diff-based `discover_tests()` cut `31B` mean tool calls (`21.4 -> 17.7`) while raising `31B` local resolution from `5/12` (`41.7%`) to **`7/12` (`58.3%`)** and hidden Kaggle scores on **both** `E4B` (`0.05 -> 0.10` Public / `0.06 -> 0.0862` Private) and `31B` (`0.12 -> 0.15` Public / `0.10 -> 0.13` Private) without touching weights.
 2. **Guardrail bloat halves a `4B` agent's solve rate (`v3` regression):**
    Tightening workflow rules and extra enforcement (`e4b_champ_scout_v3`) cut resolution in half on **both** dev (`7/18 -> 3/18`) and holdout (`4/18 -> 2/18`) sets — `5/36` (`13.9%`) pooled vs `11/36` (`30.6%`) on the same two slices for `v2`.
 3. **Greedy `temperature = 0.0` fools small-sample benchmarks:**

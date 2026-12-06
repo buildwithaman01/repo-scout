@@ -8,6 +8,7 @@
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero_(Stdlib)-2ea44f?style=for-the-badge)](pyproject.toml)
 [![Languages](https://img.shields.io/badge/Languages-Python_%7C_TS_%2F_JS-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](repo_scout/parsers.py)
 [![Protocols](https://img.shields.io/badge/Interfaces-CLI_%E2%80%A2_MCP_%E2%80%A2_ADK-7c3aed?style=for-the-badge)](repo_scout/mcp_server.py)
+[![Small Model LB](https://img.shields.io/badge/Kaggle_Private-%2315_%2F_863_(0.0862)-f59e0b?style=for-the-badge)](BENCHMARKS.md)
 [![Benchmarks](https://img.shields.io/badge/Evaluated-522_GPU_Runs-ea580c?style=for-the-badge)](BENCHMARKS.md)
 [![License](https://img.shields.io/badge/License-Apache_2.0-1e293b?style=for-the-badge)](LICENSE)
 
@@ -75,15 +76,15 @@ All metrics below are directly reproducible from the [`11` raw CSVs](benchmarks/
 
 | Track / Model | Baseline | With `repo-scout` | Measured Gain | Weight Training |
 |---|---|---|---|---|
-| **Gemma 4 E4B (`4B`) — Kaggle Eval** | `0.05` Public / `0.06` Private (`59168404`) | **`0.10` Public / `0.08` Private (`59221381`)** | **2× Public LB score** (`0.10` Public tier across `1,765` teams¹) | None (`0` LoRA) |
+| **Gemma 4 E4B (`4B`) — Kaggle Private Small Model LB** | `0.05` Public / `0.06` Private (`59168404`) | **`0.10` Public / `0.0862` Private (`59221381`)** | **`#15 / 863` (Top `1.74%`), tied `#1` Private score¹** | None (`0` LoRA) |
 | **Gemma 4 `31B` — Local `L4 x4` Paired** | `5/12` (`41.7%`, `21.4` avg calls) | **`7/12` (`58.3%`, `17.7` avg calls)** | **+16.6 pp solve rate**, `-17.3%` fewer tool calls | None (`0` LoRA) |
 | **Gemma 4 `31B` — Kaggle Eval** | `0.12` Public / `0.10` Private (`59065300`) | **`0.15` Public / `0.13` Private (`59269085`²)** | **+0.03 Public / +0.03 Private** on hidden grading | None (`0` LoRA) |
 
 <details>
-<summary>Notes on Official Competition Context (Full Honesty & Tier Breakdown)</summary>
+<summary>Final Private Small Model Leaderboard Context & Public-to-Private Shake-Up</summary>
 
-1. ¹ In `ryanholbrook/gemma-4-developer-agent-small-model-leaderboard` (`Last Updated: 2026-12-01 23:54 UTC`, `1,765` teams), Public score tiers were `0.12` (`2` teams, Ranks `#1–2`), **`0.10` (`47` teams tied, Ranks `#3–49`)**, and `0.08` (`241` teams). Multiple teams documented that LoRA/SFT/DPO distillation from `31B -> 4B` degraded `E4B` below base weights; pure inference-time tooling (`E4B-scout-v2`) reached the `0.10` Public tier with zero training.
-2. ² Submission `59269085` (`31B-scout`) finished scoring after the team-selection lock (`#5530 / 7,238` final overall Private rank used pre-lock selections `59221381` and `59065300`). All details are in [`BENCHMARKS.md`](BENCHMARKS.md).
+1. ¹ On Ryan Holbrook's final Private Small Model Prize leaderboard (`Last Updated: 2026-12-04 21:20 UTC`, `863` eligible teams out of `1,765` Public entries), **`0.0862` (`5/58`) was the #1 highest Private score achieved** (`16` teams tied `#1–16` by submission timestamp). **`E4B-scout-v2` (`59221381`) placed `#15 / 863` (Top `1.74%`) with zero fine-tuning and zero LoRA**, outlasting all top-4 Public snapshot entries on Private generalization (`amunozo` `0.12 -> 0.06896` `#36`, `Deomai` `0.12 -> 0.05172` `#196`, `Amanie El-Hajj` `0.10 -> 0.05172` `#109`, `Smart Manoj` `0.10 -> 0.03448` `#382`).
+2. ² Submission `59269085` (`31B-scout`) finished scoring after selection lock (`#5,441 / 7,142` overall Private rank across all tracks used pre-lock selections `59221381` and `59065300`). Full tables live in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 </details>
 
@@ -220,5 +221,5 @@ Maintained and open-sourced by **Aman Kumar Singh** ([`@buildwithaman01`](https:
 - **License:** [Apache License 2.0](LICENSE)
 
 <div align="center">
-  <sub>Built for compact, offline, and local-first coding agents by <a href="https://github.com/buildwithaman01"><b>Aman Kumar Singh</b></a> • Verified on 522 paired GPU runs.</sub>
+  <sub>Built for compact, offline, and local-first coding agents by <a href="https://github.com/buildwithaman01"><b>Aman Kumar Singh</b></a> • #15 / 863 Private Small Model LB (`0.0862`) • Verified on 522 paired GPU runs.</sub>
 </div>
