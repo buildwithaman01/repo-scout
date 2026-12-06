@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use repo-scout or its 522-run Gemma 4 ablation dataset in your work, please cite it as below."
+title: "repo-scout: Pure-Stdlib Code Intelligence for Compact Coding Agents"
+version: 0.1.0
+date-released: "2026-12-04"
+license: Apache-2.0
+repository-code: "https://github.com/buildwithaman01/repo-scout"
+authors:
+  - family-names: "Singh"
+    given-names: "Aman Kumar"
+    alias: "buildwithaman01"
+  - family-names: "Nayak"
+    given-names: "Monalisa"
+    alias: "codewithmonalisa01"
+keywords:
+  - coding-agents
+  - gemma-4
+  - bm25
+  - ast
+  - ollama
+  - mcp
+  - google-adk

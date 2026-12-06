@@ -140,7 +140,8 @@ repo-scout/
 │   ├── test_repo_scout.py   # Multi-language locate/show/tests & security path checks
 │   └── test_check_and_mcp.py # Git diff discovery, guardrails, CLI, ADK wrappers & MCP RPC
 ├── BENCHMARKS.md            # Complete Kaggle + local GPU benchmark report
-├── CREDITS.md               # Upstream Google ADK & Kaggle community provenance
+├── CITATION.cff             # GitHub "Cite this repository" co-author metadata
+├── CREDITS.md               # Core team & upstream Google ADK / Kaggle provenance
 ├── LICENSE                  # Apache License 2.0
 └── pyproject.toml           # PEP 621 package metadata & console entrypoints
 ```
@@ -213,13 +214,17 @@ python benchmarks/summarize.py
 
 ---
 
-## 👨‍💻 Engineering Credits & Provenance
+## 👨‍💻 Engineering Team & Provenance
 
-Maintained and open-sourced by **Aman Kumar Singh** ([`@buildwithaman01`](https://github.com/buildwithaman01) • **BuildWithAman**), refined during a 6-day sprint alongside **Monalisa Nayak** in Google's Gemma 4 Developer Agent competition.
+| Contributor | GitHub | Contribution |
+|---|---|---|
+| **Aman Kumar Singh** | [@buildwithaman01](https://github.com/buildwithaman01) | Architecture, `repo-scout` package refactor (TS/JS, CLI, stdio MCP, Ollama runner), competition strategy & submissions |
+| **Monalisa Nayak** | [@codewithmonalisa01](https://github.com/codewithmonalisa01) | Co-architect & GPU evaluation lead (paired holdout `E4B` ablations and `GPU L4 x4` `31B` verification runs) |
 
 - **Upstream Community Attribution:** [`CREDITS.md`](CREDITS.md) documents upstream Google DeepMind ADK harnesses, `ryanholbrook` starter/small-model leaderboards, `purnimapathak15`'s 72-task scorable benchmark, and public community `repo-scout` / `blackcat` roots alongside our own extensions.
+- **Citation & Metadata:** See [`CITATION.cff`](CITATION.cff) (GitHub **"Cite this repository"** sidebar) and [`pyproject.toml`](pyproject.toml).
 - **License:** [Apache License 2.0](LICENSE)
 
 <div align="center">
-  <sub>Built for compact, offline, and local-first coding agents by <a href="https://github.com/buildwithaman01"><b>Aman Kumar Singh</b></a> • #15 / 863 Private Small Model LB (`0.0862`) • Verified on 522 paired GPU runs.</sub>
+  <sub>Built for compact, offline, and local-first coding agents by <a href="https://github.com/buildwithaman01"><b>Aman Kumar Singh</b></a> &amp; <a href="https://github.com/codewithmonalisa01"><b>Monalisa Nayak</b></a> • #15 / 863 Private Small Model LB (`0.0862`) • Verified on 522 paired GPU runs.</sub>
 </div>

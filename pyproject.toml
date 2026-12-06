@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "Zero-dependency Python-stdlib AST/BM25 codebase locator, bounded viewer, and diff-aware verifier for compact local coding agents (4B-31B)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
-authors = [{ name = "Aman Kumar Singh", email = "amansingh.dev.ai.ml@gmail.com" }]
+authors = [
+  { name = "Aman Kumar Singh", email = "amansingh.dev.ai.ml@gmail.com" },
+  { name = "Monalisa Nayak", email = "224226751+codewithmonalisa01@users.noreply.github.com" },
+]
 requires-python = ">=3.10"
 dependencies = []
 keywords = ["coding-agent", "bm25", "ast", "ollama", "vllm", "google-adk", "mcp", "gemma"]
@@ -23,6 +26,11 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
+
+[project.urls]
+Homepage = "https://github.com/buildwithaman01/repo-scout"
+Repository = "https://github.com/buildwithaman01/repo-scout"
+Issues = "https://github.com/buildwithaman01/repo-scout/issues"
 
 [project.scripts]
 repo-scout = "repo_scout.cli:main"

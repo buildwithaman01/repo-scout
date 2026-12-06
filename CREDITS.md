@@ -2,6 +2,13 @@
 
 `repo-scout` originated during hands-on engineering work in the **Google — The Gemma 4 Developer Agent Competition** (`gemma-4-developer-agent`, closed December 2, 2026) and was refactored into a multi-language open-source package for local/offline coding agents (`Ollama`, `vLLM`, `Google ADK`, and `MCP`).
 
+## Core Team & Co-Authors
+
+| Contributor | GitHub | Role |
+|---|---|---|
+| **Aman Kumar Singh** | [@buildwithaman01](https://github.com/buildwithaman01) | Architecture, `repo-scout` package refactor (TS/JS, CLI, stdio MCP, Ollama runner), competition strategy & submissions |
+| **Monalisa Nayak** | [@codewithmonalisa01](https://github.com/codewithmonalisa01) | Co-architect & GPU evaluation lead (paired holdout `E4B` ablations and `GPU L4 x4` `31B` verification runs) |
+
 ## Upstream & Competition Roots Acknowledged
 
 - **Google DeepMind / Google ADK Competition Team:** Official offline quantized Gemma 4 checkpoints (`gemma-4-e4b-it-qat-w4a16-ct`, `gemma-4-31b-it-qat-w4a16-ct`), ADK YAML skill runtime (`run_skill_script`), and Docker SWE evaluation harness.
